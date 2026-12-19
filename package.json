@@ -1,0 +1,17 @@
+{
+    "name":  "forest-witness-2-proto",
+    "version":  "0.1.0",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "dev":  "vite",
+                    "build":  "vite build",
+                    "verify":  "node scripts/verify.js"
+                },
+    "dependencies":  {
+                         "three":  "^0.170.0"
+                     },
+    "devDependencies":  {
+                            "vite":  "^6.0.0"
+                        }
+}
