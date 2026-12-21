@@ -181,15 +181,15 @@ export const STANDS = [
     ep: makeStandardEP({
       id: "s2_ep",
       name: "Hollow Cedar & Mossy Pool",
-      stumpX: -0.6,
-      stumpZ: 10.2,
-      logStart: [-3.4, 0.30, 2.8],
-      logEnd: [-0.5, 1.12, 2.3],
+      stumpX: 0.6,
+      stumpZ: 10.0,
+      logStart: [3.4, 0.30, 2.8],
+      logEnd: [0.45, 1.15, 2.2],
       creekBend: [
-        [-0.45, 0.08, -2.0],
-        [0.85, 0.08, -2.4],
-        [2.1, 0.08, -1.9],
-        [3.2, 0.08, -1.0]
+        [0.37, 0.08, -2.1],
+        [-0.95, 0.08, -2.5],
+        [-2.25, 0.08, -2.0],
+        [-3.35, 0.08, -1.1]
       ],
       occluders: [
         { id: "s2_pine_l", type: "cylinder", pos: [-5.5, 3.0, 1.8], radius: 0.55, height: 6.0 },
@@ -265,15 +265,15 @@ export const STANDS = [
     ep: makeStandardEP({
       id: "s3_ep",
       name: "Twin-Trunk Span & Canopy Pool",
-      stumpX: 0.4,
-      stumpZ: 9.8,
-      logStart: [-3.0, 0.30, 2.5],
-      logEnd: [-0.2, 1.16, 2.1],
+      stumpX: -1.6,
+      stumpZ: 10.4,
+      logStart: [-3.8, 0.32, 3.0],
+      logEnd: [-1.0, 1.16, 2.4],
       creekBend: [
-        [-0.35, 0.08, -2.2],
-        [0.95, 0.08, -2.5],
-        [2.3, 0.08, -2.0],
-        [3.4, 0.08, -1.1]
+        [-0.67, 0.08, -2.0],
+        [0.55, 0.08, -2.6],
+        [1.65, 0.08, -1.6],
+        [2.95, 0.08, -2.4]
       ],
       occluders: [
         { id: "s3_pine_l", type: "cylinder", pos: [-5.6, 3.0, 1.2], radius: 0.55, height: 6.0 },
@@ -361,15 +361,15 @@ export const STANDS = [
     ep: makeStandardEP({
       id: "s4_ep",
       name: "Driftwood & Deep Pool",
-      stumpX: -0.2,
-      stumpZ: 10.0,
-      logStart: [-3.2, 0.30, 2.6],
-      logEnd: [-0.35, 1.15, 2.2],
+      stumpX: 1.5,
+      stumpZ: 9.6,
+      logStart: [3.6, 0.28, 3.2],
+      logEnd: [0.95, 1.24, 2.4],
       creekBend: [
-        [-0.4, 0.08, -2.1],
-        [0.9, 0.08, -2.5],
-        [2.2, 0.08, -2.0],
-        [3.3, 0.08, -1.1]
+        [0.62, 0.08, -1.9],
+        [-0.55, 0.08, -2.6],
+        [-1.65, 0.08, -2.2],
+        [-1.35, 0.08, -1.0]
       ],
       occluders: [
         { id: "s4_pine_l", type: "cylinder", pos: [-5.8, 3.0, 1.5], radius: 0.55, height: 6.0 },
@@ -473,15 +473,15 @@ export const STANDS = [
     ep: makeStandardEP({
       id: "s5_ep",
       name: "Ancient Fallen Oak & Golden Pool",
-      stumpX: 0,
-      stumpZ: 10,
-      logStart: [-3.2, 0.30, 2.6],
-      logEnd: [-0.35, 1.15, 2.2],
+      stumpX: -0.4,
+      stumpZ: 10.6,
+      logStart: [-3.9, 0.30, 2.4],
+      logEnd: [-0.25, 1.20, 2.0],
       creekBend: [
-        [-0.4, 0.08, -2.1],
-        [0.9, 0.08, -2.5],
-        [2.2, 0.08, -2.0],
-        [3.3, 0.08, -1.1]
+        [-0.17, 0.08, -2.4],
+        [1.35, 0.08, -2.9],
+        [2.85, 0.08, -2.3],
+        [4.1, 0.08, -1.1]
       ],
       occluders: [
         { id: "s5_pine_l", type: "cylinder", pos: [-5.8, 3.0, 1.5], radius: 0.55, height: 6.0 },

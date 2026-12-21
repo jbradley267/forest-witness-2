@@ -91,7 +91,7 @@ export function buildClearingScene(scene, assets = {}) {
   const boardCtx = boardCanvas.getContext("2d");
   const boardTex = new THREE.CanvasTexture(boardCanvas);
   boardTex.colorSpace = THREE.SRGBColorSpace;
-  const sageBoardMat = new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.5 });
+  const sageBoardMat = new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.48, roughness: 0.46, metalness: 0.06 });
 
   function updatePedestalBoard(puzzle, path = [], opts = {}) {
     if (!puzzle) return;
@@ -166,9 +166,11 @@ export function buildClearingScene(scene, assets = {}) {
     stumpGroup.add(stumpCollider);
 
     if (assets.stumpMap) {
-      stumpGroup.add(makeGroundedSprite(assets.stumpMap, st.height * 1.25, 0, -0.04, 0, 1));
+      const stumpSprite = makeGroundedSprite(assets.stumpMap, st.height * 1.25, 0, -0.14, 0, 1);
+      stumpSprite.material.color.setHex(0xa8a092);
+      stumpGroup.add(stumpSprite);
     }
-    addContactShadow(standGroup, st.position[0], stGroundY, st.position[2], st.radius * 1.15);
+    addContactShadow(standGroup, st.position[0], stGroundY, st.position[2], st.radius * 1.32);
     standGroup.add(stumpGroup);
 
     // 3. Fallen Log + Boulder Supports + Start Orb
@@ -348,6 +350,7 @@ export function buildClearingScene(scene, assets = {}) {
     get stumpGroup() { return currentRefs.stumpGroup; },
     get startOrb() { return currentRefs.startOrb; },
     get board() { return currentRefs.board; },
+    get pedestalGroup() { return currentRefs.pedestalGroup; },
     get occluderGroup() { return currentRefs.occluderGroup; },
     update(dt) {
       elapsed += dt;

@@ -5,6 +5,7 @@ import { buildClearingScene } from "./world/clearingScene.js";
 import { loadForestAssets, createAmbientBirds } from "./world/assets.js";
 import { getTerrainHeight } from "./world/terrain.js";
 import { createOscar } from "./world/oscar.js";
+import { createJourney } from "./world/journey.js";
 import { createEPTracer } from "./puzzles/epTracer.js";
 import { createInWorldPedestal } from "./puzzles/pedestalUI.js";
 
@@ -46,6 +47,7 @@ const assets = loadForestAssets(renderer);
 const birds = createAmbientBirds();
 const world = buildClearingScene(scene, assets);
 const oscar = createOscar(scene, assets);
+const journey = createJourney(scene, birds);
 
 const walkRing = new THREE.Mesh(
   new THREE.RingGeometry(0.18, 0.28, 24),
@@ -93,6 +95,7 @@ const standBtns = STANDS.map((s, idx) => {
     pedestalCtrl.cancelTrace();
     if (epTracer.active) epTracer.cancelTrace();
     switchStand(idx);
+    journey.skipToPlaying(world);
   });
   inspStandBtnsWrap.appendChild(b);
   return b;
@@ -125,6 +128,7 @@ function toggleInspector(forceState = null) {
 
 btnTools.addEventListener("click", () => toggleInspector());
 btnInspHide.addEventListener("click", () => toggleInspector(false));
+toggleInspector(false);
 
 function getTotalSolved() {
   let total = 0;
@@ -227,14 +231,41 @@ const pedestalCtrl = createInWorldPedestal({
       syncStandHUDAndLights();
       statusOverride = `${currentStand.name}: All 5 pedestal puzzles solved! Oscar is trotting to the Vantage Stump.`;
       oscar.nudgeToStump();
+      setTimeout(() => {
+        if (!progress[currentStandIdx].epSolved) {
+          player.focusPose = null;
+          const st = currentStand.ep.vantageStump;
+          player.walkTarget = new THREE.Vector3(st.eyePosition[0], 0, st.eyePosition[2]);
+          player.aimTarget = getStumpAimAngles();
+        }
+      }, 700);
     }
 
     if (all5 && prog.epSolved) {
-      statusOverride = `${currentStand.name} Complete! (${getTotalSolved()}/30 total)`;
-      oscar.celebrate();
+      onStandCompleted();
     }
   }
 });
+
+function onStandCompleted() {
+  oscar.stopBark?.();
+  oscar.barkTimes(3, 0.60);
+  if (currentStandIdx < STANDS.length - 1) {
+    statusOverride = `${currentStand.name} Complete! Oscar picks up a fresh scent...`;
+    setTimeout(() => {
+      oscar.stopBark?.();
+      switchStand(currentStandIdx + 1);
+      journey.startSniffWalk(currentStandIdx, oscar, player, world);
+      statusOverride = `Following Oscar's scent trail into ${currentStand.name}...`;
+    }, 1600);
+  } else {
+    statusOverride = `All 5 Stands Complete! Watch Oscar run free over the horizon!`;
+    setTimeout(() => {
+      oscar.stopBark?.();
+      journey.startFinale(oscar, player, world);
+    }, 1500);
+  }
+}
 
 const epTracer = createEPTracer({
   hudCanvas,
@@ -246,8 +277,7 @@ const epTracer = createEPTracer({
     world.startOrb.material.emissiveIntensity = 1.2;
     syncStandHUDAndLights();
     if (prog.solvedPedestals.every(Boolean)) {
-      statusOverride = `${currentStand.name} Complete! (${getTotalSolved()}/30 total)`;
-      oscar.celebrate();
+      onStandCompleted();
     }
   }
 });
@@ -279,9 +309,16 @@ btnInspSolve.addEventListener("click", () => {
     if (all5 && !prog.epSolved) {
       statusOverride = `${currentStand.name}: All 5 pedestal puzzles solved! Oscar is trotting to the Vantage Stump.`;
       oscar.nudgeToStump();
+      setTimeout(() => {
+        if (!progress[currentStandIdx].epSolved) {
+          player.focusPose = null;
+          const st = currentStand.ep.vantageStump;
+          player.walkTarget = new THREE.Vector3(st.eyePosition[0], 0, st.eyePosition[2]);
+          player.aimTarget = getStumpAimAngles();
+        }
+      }, 700);
     } else if (all5 && prog.epSolved) {
-      statusOverride = `${currentStand.name} Complete! (${getTotalSolved()}/30 total)`;
-      oscar.celebrate();
+      onStandCompleted();
     } else {
       statusOverride = `Solved ${puzzle.id}: ${puzzle.title}`;
     }
@@ -291,8 +328,7 @@ btnInspSolve.addEventListener("click", () => {
     world.startOrb.material.emissiveIntensity = 1.2;
     epTracer.setEP(currentStand.ep, world.occluderGroup, true);
     if (prog.solvedPedestals.every(Boolean)) {
-      statusOverride = `${currentStand.name} Complete! (${getTotalSolved()}/30 total)`;
-      oscar.celebrate();
+      onStandCompleted();
     } else {
       statusOverride = `Solved ${currentStand.ep.id}: ${currentStand.ep.name}`;
     }
@@ -411,9 +447,24 @@ canvas.addEventListener("contextmenu", (e) => {
 canvas.addEventListener("mousedown", (e) => {
   birds.startOnce();
   if (pedestalCtrl.tracing) {
-    if (e.button === 2) pedestalCtrl.cancelTrace();
-    else if (e.button === 0) pedestalCtrl.handleBoardClick(e.clientX, e.clientY);
+    if (e.button === 0) pedestalCtrl.handleBoardClick(e.clientX, e.clientY);
     return;
+  }
+  if (e.button === 0 && !epTracer.active && world.startOrb) {
+    const rect = canvas.getBoundingClientRect();
+    const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
+    const orbHits = raycaster.intersectObject(world.startOrb, false);
+    const orbProj = world.startOrb.position.clone().project(camera);
+    const nearOrb2D = orbProj.z < 1 && Math.hypot(orbProj.x - ndcX, orbProj.y - ndcY) < 0.09;
+    if (orbHits.length > 0 || nearOrb2D) {
+      player.focusPose = null;
+      player.walkTarget = null;
+      player.aimTarget = null;
+      epTracer.startTrace();
+      return;
+    }
   }
   if (epTracer.active) {
     if (e.button === 2) epTracer.cancelTrace();
@@ -475,15 +526,30 @@ function handleSceneClick(clientX, clientY) {
   pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(pointerNDC, camera);
 
+  // 0. Intro Oscar or Clue interaction
+  if (journey.mode === "INTRO_OSCAR") {
+    if (journey.raycastOscar(raycaster, oscar)) {
+      journey.startSniffWalk(currentStandIdx, oscar, player, world);
+      statusOverride = `Following Oscar's scent trail into ${currentStand.name}...`;
+    }
+    return;
+  }
+  if (journey.mode === "SNIFF_WALK" || journey.mode === "FINALE") return;
+  if (journey.mode === "CLUE_FOUND") {
+    if (journey.raycastClue(raycaster)) {
+      const prog = progress[currentStandIdx];
+      journey.revealPedestalFromClue(oscar, world, currentStand, prog, focusOnPedestal);
+      statusOverride = `${currentStand.name} pedestal revealed ? click Oscar to trace`;
+    }
+    return;
+  }
+
   // 1. Clicking the 3D wooden pedestal board
   if (raycaster.intersectObject(world.board, false).length > 0) {
     // If already close/focused, allow immediate direct tracing on the start node
     const pose = world.getPedestalFocusPose();
-    const distToFocus = pose ? player.pos.distanceTo(pose.pos) : 99;
-    if (distToFocus < 0.85) {
-      if (pedestalCtrl.handleBoardClick(clientX, clientY)) return;
-    }
     focusOnPedestal();
+    pedestalCtrl.handleBoardClick(clientX, clientY);
     return;
   }
 
@@ -538,6 +604,8 @@ window.addEventListener("keydown", (e) => {
     if (pedestalCtrl.tracing) { pedestalCtrl.cancelTrace(); return; }
     if (epTracer.active) { epTracer.cancelTrace(); return; }
     if (player.focusPose) { player.focusPose = null; statusOverride = ""; return; }
+    focusOnPedestal();
+    return;
   }
   keys.add(e.code);
   if (e.code === "KeyE" && !epTracer.active && !pedestalCtrl.tracing) {
@@ -554,6 +622,11 @@ window.addEventListener("resize", () => {
 });
 
 switchStand(currentStandIdx);
+journey.startIntro(oscar, player, world);
+birds.startOnce();
+window.addEventListener("pointerdown", () => birds.startOnce(), { once: true });
+window.addEventListener("keydown", () => birds.startOnce(), { once: true });
+statusOverride = "Click Oscar to follow his scent trail into the forest";
 
 const clock = new THREE.Clock();
 const forward = new THREE.Vector3();
@@ -570,7 +643,12 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
 
-  if (!pedestalCtrl.tracing && !epTracer.active) {
+  const jEvt = journey.update(dt, player, oscar);
+  if (jEvt && jEvt.arrivedAtClue) {
+    statusOverride = `Oscar found a ${jEvt.clueName}! Click it to reveal the pedestal.`;
+  }
+  const journeyLocked = journey.mode !== "PLAYING_STAND";
+  if (!journeyLocked && !pedestalCtrl.tracing && !epTracer.active) {
     move.set(0, 0, 0);
     forward.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
     right.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
@@ -611,13 +689,18 @@ function animate() {
       player.pitch = THREE.MathUtils.lerp(player.pitch, player.aimTarget.pitch, t);
       if (Math.abs(player.pitch - player.aimTarget.pitch) < 0.003) player.aimTarget = null;
     }
+  } else if (pedestalCtrl.tracing && player.focusPose) {
+    const t = Math.min(1, dt * 6.5);
+    player.pos.lerp(player.focusPose.pos, t);
+    player.yaw = lerpAngle(player.yaw, player.focusPose.yaw, t);
+    player.pitch = THREE.MathUtils.lerp(player.pitch, player.focusPose.pitch, t);
   }
 
   if (walkRing.material.opacity > 0) {
     walkRing.material.opacity = Math.max(0, walkRing.material.opacity - dt * 1.4);
   }
 
-  if (!player.focusPose) {
+  if (!journeyLocked && !player.focusPose) {
     const st = currentStand.ep.vantageStump;
     const distToStump = Math.hypot(player.pos.x - st.position[0], player.pos.z - st.position[2]);
     player.onStump = distToStump <= st.radius + 0.2;
@@ -628,7 +711,7 @@ function animate() {
     player.onStump = false;
   }
 
-  oscar.group.visible = !player.focusPose;
+  if (journey.mode === "PLAYING_STAND") oscar.group.visible = !player.focusPose;
   oscar.update(dt, player.pos);
   world.update(dt);
 

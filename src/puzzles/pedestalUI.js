@@ -315,22 +315,18 @@ export function createInWorldPedestal({ camera, getBoardMesh, onRedraw, onSolve,
 
   function handleBoardClick(clientX, clientY) {
     if (!state.puzzle || state.solved) return false;
-    const uv = clientToBoardUV(clientX, clientY, state.tracing);
+    const uv = clientToBoardUV(clientX, clientY, false);
     if (!uv) return false;
+    if (!state.tracing) {
+      state.tracing = true;
+      state.path = [[state.puzzle.start[0], state.puzzle.start[1]]];
+      state.errorFlash = 0;
+      redraw();
+      onStatus?.(`Tracing ${state.puzzle.title} ? click the exit to submit ? Right-click or ESC to reset`);
+      return true;
+    }
     const node = uvToNearestNode(uv.u, uv.v);
     if (!node) return false;
-
-    if (!state.tracing) {
-      if (node[0] === state.puzzle.start[0] && node[1] === state.puzzle.start[1]) {
-        state.tracing = true;
-        state.path = [node];
-        state.errorFlash = 0;
-        redraw();
-        onStatus?.(`Tracing ${state.puzzle.title} — click the exit to submit · Right-click or ESC to reset`);
-        return true;
-      }
-      return false;
-    }
 
     const last = state.path[state.path.length - 1];
     if (last[0] === state.puzzle.end[0] && last[1] === state.puzzle.end[1]) {
@@ -358,7 +354,7 @@ export function createInWorldPedestal({ camera, getBoardMesh, onRedraw, onSolve,
 
   function handlePointerMove(clientX, clientY) {
     if (!state.tracing || state.solved || !state.puzzle) return;
-    const uv = clientToBoardUV(clientX, clientY, true);
+    const uv = clientToBoardUV(clientX, clientY, false);
     if (!uv) return;
     const node = uvToNearestNode(uv.u, uv.v);
     if (!node) return;

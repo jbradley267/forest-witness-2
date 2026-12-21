@@ -68,6 +68,9 @@ export function createAmbientBirds() {
       }
       return !muted;
     },
+    setDampened(flag) {
+      audio.volume = 0.28;
+    },
     get enabled() { return !muted; }
   };
 }
