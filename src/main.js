@@ -18,6 +18,8 @@ const btnTools = document.getElementById("btn-tools");
 const btnBark = document.getElementById("btn-bark");
 const btnAudio = document.getElementById("btn-audio");
 const btnRestart = document.getElementById("btn-restart");
+const btnPedestal = document.getElementById("btn-pedestal");
+const btnStump = document.getElementById("btn-stump");
 
 // Inspector elements
 const inspectorPanel = document.getElementById("inspector-panel");
@@ -427,6 +429,20 @@ btnRestart.addEventListener("click", () => {
   }
 });
 
+btnPedestal?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (journey.mode !== "PLAYING_STAND") return;
+  pedestalCtrl.cancelTrace();
+  if (epTracer.active) epTracer.cancelTrace();
+  focusOnPedestal();
+});
+
+btnStump?.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (journey.mode !== "PLAYING_STAND") return;
+  goToStumpInstant();
+});
+
 function applyCameraTransform() {
   camera.position.copy(player.pos);
   camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
@@ -450,7 +466,7 @@ canvas.addEventListener("mousedown", (e) => {
     if (e.button === 0) pedestalCtrl.handleBoardClick(e.clientX, e.clientY);
     return;
   }
-  if (e.button === 0 && !epTracer.active && world.startOrb) {
+  if (e.button === 0 && journey.mode === "PLAYING_STAND" && !epTracer.active && world.startOrb && world.startOrb.visible !== false) {
     const rect = canvas.getBoundingClientRect();
     const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -539,7 +555,7 @@ function handleSceneClick(clientX, clientY) {
     if (journey.raycastClue(raycaster)) {
       const prog = progress[currentStandIdx];
       journey.revealPedestalFromClue(oscar, world, currentStand, prog, focusOnPedestal);
-      statusOverride = `${currentStand.name} pedestal revealed ? click Oscar to trace`;
+      statusOverride = `${currentStand.name} pedestal revealed — click Oscar to trace`;
     }
     return;
   }
@@ -580,6 +596,15 @@ function handleSceneClick(clientX, clientY) {
   }
 
   // 4. Clicking the Forest Ground
+  // Prevent stray clicks near the pedestal or on the Vantage Stump from walking into the forest
+  if (player.focusPose || player.onStump) return;
+  const nearFocusPose = world.getPedestalFocusPose();
+  if (nearFocusPose) {
+    const dx = player.pos.x - nearFocusPose.pos.x;
+    const dz = player.pos.z - nearFocusPose.pos.z;
+    if (Math.hypot(dx, dz) <= 2.5) return;
+  }
+
   const groundHits = raycaster.intersectObject(world.ground, false);
   if (groundHits.length > 0) {
     player.focusPose = null;
@@ -601,6 +626,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   if (e.code === "Escape") {
+    if (e.repeat || journey.mode !== "PLAYING_STAND") return;
     if (pedestalCtrl.tracing) { pedestalCtrl.cancelTrace(); return; }
     if (epTracer.active) { epTracer.cancelTrace(); return; }
     if (player.focusPose) { player.focusPose = null; statusOverride = ""; return; }
@@ -608,7 +634,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   keys.add(e.code);
-  if (e.code === "KeyE" && !epTracer.active && !pedestalCtrl.tracing) {
+  if (e.code === "KeyE" && !e.repeat && journey.mode === "PLAYING_STAND" && !epTracer.active && !pedestalCtrl.tracing) {
     goToStumpInstant();
   }
 });

@@ -4,9 +4,9 @@ import { getTerrainHeight } from "./terrain.js";
 export const STAND_CLUES = [
   { file: "./textures/flower.png", name: "forest flower", pos: [-4.6, 0, 10.2], start: [-0.8, 15.8], lookOffset: [0.45, 0.08], size: 0.48, tint: 0xf2eee4 },
   { file: "./textures/animal_fur.png", name: "tuft of animal fur", pos: [4.8, 0, 8.6], start: [1.2, 15.6], lookOffset: [-0.48, 0.05], size: 0.152 },
-  { file: "./textures/mushroom_patch.png", name: "hidden mushroom patch", pos: [-3.8, 0, 6.8], start: [-2.2, 14.8], lookOffset: [0.42, 0.06], size: 0.16 },
-  { file: "./textures/leaf_litter.png", name: "disturbed leaf litter", pos: [3.6, 0, 11.4], start: [-0.5, 16.0], lookOffset: [-0.40, 0.07], size: 0.168 },
-  { file: "./textures/moss_patch.png", name: "glowing moss patch", pos: [-2.4, 0, 7.6], start: [2.4, 15.2], lookOffset: [0.38, 0.05], size: 0.16 }
+  { file: "./textures/mushroom_patch.png", name: "mushroom patch", pos: [-3.8, 0, 6.8], start: [-2.2, 14.8], lookOffset: [0.42, 0.06], size: 0.16 },
+  { file: "./textures/leaf_litter.png", name: "patch of leaf litter", pos: [3.6, 0, 11.4], start: [-0.5, 16.0], lookOffset: [-0.40, 0.07], size: 0.168 },
+  { file: "./textures/moss_patch.png", name: "moss patch", pos: [-2.4, 0, 7.6], start: [2.4, 15.2], lookOffset: [0.38, 0.05], size: 0.16 }
 ];
 
 export function createJourney(scene, birds = null) {
